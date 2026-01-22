@@ -15,8 +15,6 @@ Python script demonstrating how to use the Ideco NGFW API to create firewall rul
 pip install requests
 ```
 
-Usa
-
 ## Usage
 
 Configure your Ideco NGFW credentials in the script
@@ -25,6 +23,6 @@ python3 ideco-api-example.py
 ```
 
 ## Diagnostic Tool
-Use check-python-ssl.py to verify your Python and SSL configuration.
+Use `check-python-ssl.py` to verify your Python and SSL configuration.
 
 
