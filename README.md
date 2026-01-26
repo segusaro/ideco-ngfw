@@ -93,8 +93,8 @@ Before running any script, update these variables:
 ```python
 IDECO_HOST = "x.x.x.x"  # Replace with your Ideco NGFW IP address
 IDECO_PORT = "8443"
-USERNAME = "логин"  # Replace with your username
-PASSWORD = "пароль"  # Replace with your password
+USERNAME = "admin"  # Replace with your username
+PASSWORD = "password"  # Replace with your password
 ```
 
 ## API Documentation
