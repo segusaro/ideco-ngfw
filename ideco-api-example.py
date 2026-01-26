@@ -3,24 +3,24 @@
 Ideco NGFW API Example - Creating a Forward Rule
 Based on: https://docs.ideco.ru/v21/ru/ngfw/api/examples/creating-a-forward-rule
 
-Задача: создать правило FORWARD для протокола TCP и отредактировать, указав время действия.
+Task: Create a FORWARD rule for TCP protocol and edit it by specifying the time schedule.
 
-Для правила создаются:
-- Диапазон IP-адресов (192.168.0.1-192.168.0.20)
-- Список адресов в качестве источника (9.9.9.9, 9.9.9.10)
-- Время действия (с 09:00 по 18:00, с понедельника по пятницу)
+The rule requires:
+- IP address range (192.168.0.1-192.168.0.20)
+- Address list as source (9.9.9.9, 9.9.9.10)
+- Time schedule (09:00 to 18:00, Monday to Friday)
 
-ВАЖНО для macOS с LibreSSL:
-Ideco NGFW поддерживает TLS 1.3, но LibreSSL 2.8.3 (встроенный в macOS) не поддерживает TLS 1.3.
-Решения:
-1. Установить Python с OpenSSL через Homebrew:
+IMPORTANT for macOS with LibreSSL:
+Ideco NGFW supports TLS 1.3, but LibreSSL 2.8.3 (built into macOS) does not support TLS 1.3.
+Solutions:
+1. Install Python with OpenSSL via Homebrew:
    brew install python@3.11
    /usr/local/bin/python3.11 ideco-api-example.py
    
-2. Или понизить версию urllib3:
+2. Or downgrade urllib3 version:
    pip3 install 'urllib3<2.0' --force-reinstall
    
-3. Или использовать curl напрямую (как в оригинальной документации Ideco)
+3. Or use curl directly (as in the original Ideco documentation)
 """
 
 import requests
@@ -31,8 +31,8 @@ from typing import Dict, Any, Optional
 # Configuration
 IDECO_HOST = "x.x.x.x"  # Replace with your Ideco NGFW IP address
 IDECO_PORT = "8443"
-USERNAME = "логин"  # Replace with your username
-PASSWORD = "пароль"  # Replace with your password
+USERNAME = "login"  # Replace with your username
+PASSWORD = "password"  # Replace with your password
 
 # Base URL
 BASE_URL = f"https://{IDECO_HOST}:{IDECO_PORT}"
@@ -69,7 +69,7 @@ try:
                     context.options |= ssl.OP_NO_TLSv1
                     context.options |= ssl.OP_NO_TLSv1_1
             except Exception as e:
-                print(f"⚠ Предупреждение при настройке TLS версии: {e}")
+                print(f"⚠ Warning configuring TLS version: {e}")
             
             kwargs['ssl_context'] = context
             return super().init_poolmanager(*args, **kwargs)
@@ -78,13 +78,13 @@ try:
     session = requests.Session()
     session.verify = False
     session.mount('https://', TLS12Adapter())
-    print("✓ Используется кастомный TLS 1.2+ адаптер")
+    print("✓ Using custom TLS 1.2+ adapter")
     
 except Exception as e:
     # Fallback to basic session if custom adapter fails
-    print(f"⚠ Предупреждение: Не удалось настроить кастомный SSL адаптер: {e}")
-    print("  Используется стандартная конфигурация...")
-    print("  Если возникнут ошибки SSL, попробуйте:")
+    print(f"⚠ Warning: Could not configure custom SSL adapter: {e}")
+    print("  Using standard configuration...")
+    print("  If SSL errors occur, try:")
     print("    pip3 install 'urllib3<2.0' --force-reinstall")
     session = requests.Session()
     session.verify = False
@@ -92,11 +92,11 @@ except Exception as e:
 
 def login(username: str, password: str) -> bool:
     """
-    Шаг 1: Авторизация администратора
+    Step 1: Administrator authentication
     
     Args:
-        username: Логин администратора
-        password: Пароль администратора
+        username: Administrator login
+        password: Administrator password
     
     Returns:
         True if login successful
@@ -111,25 +111,25 @@ def login(username: str, password: str) -> bool:
     try:
         response = session.post(url, json=data)
         response.raise_for_status()
-        print(f"✓ Шаг 1: Авторизация успешна (Status: {response.status_code})")
+        print(f"✓ Step 1: Authentication successful (Status: {response.status_code})")
         return True
     except requests.exceptions.RequestException as e:
-        print(f"✗ Ошибка авторизации: {e}")
+        print(f"✗ Authentication error: {e}")
         return False
 
 
 def create_ip_range(title: str, comment: str, start_ip: str, end_ip: str) -> Optional[str]:
     """
-    Шаг 2: Создание объекта Диапазон IP-адресов
+    Step 2: Create IP address range object
     
     Args:
-        title: Название диапазона
-        comment: Комментарий
-        start_ip: Начальный IP-адрес
-        end_ip: Конечный IP-адрес
+        title: Range title
+        comment: Comment
+        start_ip: Starting IP address
+        end_ip: Ending IP address
     
     Returns:
-        ID созданного объекта или None
+        Created object ID or None
     """
     url = f"{BASE_URL}/aliases/ip_ranges"
     data = {
@@ -144,25 +144,25 @@ def create_ip_range(title: str, comment: str, start_ip: str, end_ip: str) -> Opt
         response.raise_for_status()
         result = response.json()
         ip_range_id = result.get("id")
-        print(f"✓ Шаг 2: Создан диапазон IP-адресов: {ip_range_id}")
-        print(f"  Диапазон: {start_ip} - {end_ip}")
+        print(f"✓ Step 2: IP range created: {ip_range_id}")
+        print(f"  Range: {start_ip} - {end_ip}")
         return ip_range_id
     except requests.exceptions.RequestException as e:
-        print(f"✗ Ошибка создания диапазона IP: {e}")
+        print(f"✗ Error creating IP range: {e}")
         return None
 
 
 def create_ip_address(title: str, comment: str, ip_address: str) -> Optional[str]:
     """
-    Шаг 3a: Создание объекта IP-адрес
+    Step 3a: Create IP address object
     
     Args:
-        title: Название
-        comment: Комментарий
-        ip_address: IP-адрес
+        title: Title
+        comment: Comment
+        ip_address: IP address
     
     Returns:
-        ID созданного объекта или None
+        Created object ID or None
     """
     url = f"{BASE_URL}/aliases/ip_addresses"
     data = {
@@ -176,24 +176,24 @@ def create_ip_address(title: str, comment: str, ip_address: str) -> Optional[str
         response.raise_for_status()
         result = response.json()
         ip_id = result.get("id")
-        print(f"  ✓ Создан IP-адрес {ip_address}: {ip_id}")
+        print(f"  ✓ Created IP address {ip_address}: {ip_id}")
         return ip_id
     except requests.exceptions.RequestException as e:
-        print(f"  ✗ Ошибка создания IP-адреса {ip_address}: {e}")
+        print(f"  ✗ Error creating IP address {ip_address}: {e}")
         return None
 
 
 def create_address_list(title: str, comment: str, ip_ids: list) -> Optional[str]:
     """
-    Шаг 3b: Создание объекта Список IP-объектов
+    Step 3b: Create IP address list object
     
     Args:
-        title: Название списка
-        comment: Комментарий
-        ip_ids: Список ID IP-адресов
+        title: List title
+        comment: Comment
+        ip_ids: List of IP address IDs
     
     Returns:
-        ID созданного списка или None
+        Created list ID or None
     """
     url = f"{BASE_URL}/aliases/lists/addresses"
     data = {
@@ -207,27 +207,27 @@ def create_address_list(title: str, comment: str, ip_ids: list) -> Optional[str]
         response.raise_for_status()
         result = response.json()
         list_id = result.get("id")
-        print(f"✓ Шаг 3: Создан список IP-объектов: {list_id}")
-        print(f"  Содержит: {len(ip_ids)} адресов")
+        print(f"✓ Step 3: IP address list created: {list_id}")
+        print(f"  Contains: {len(ip_ids)} addresses")
         return list_id
     except requests.exceptions.RequestException as e:
-        print(f"✗ Ошибка создания списка адресов: {e}")
+        print(f"✗ Error creating address list: {e}")
         return None
 
 
 def create_time_range(title: str, comment: str, weekdays: list, start_time: str, end_time: str) -> Optional[str]:
     """
-    Шаг 4: Создание объекта Время
+    Step 4: Create time range object
     
     Args:
-        title: Название
-        comment: Комментарий
-        weekdays: Список дней недели (1=Пн, 2=Вт, ..., 7=Вс)
-        start_time: Время начала (формат HH:MM)
-        end_time: Время окончания (формат HH:MM)
+        title: Title
+        comment: Comment
+        weekdays: List of weekdays (1=Mon, 2=Tue, ..., 7=Sun)
+        start_time: Start time (format HH:MM)
+        end_time: End time (format HH:MM)
     
     Returns:
-        ID созданного объекта или None
+        Created object ID or None
     """
     url = f"{BASE_URL}/aliases/time_ranges"
     data = {
@@ -244,11 +244,11 @@ def create_time_range(title: str, comment: str, weekdays: list, start_time: str,
         response.raise_for_status()
         result = response.json()
         time_range_id = result.get("id")
-        print(f"✓ Шаг 4: Создан объект Время: {time_range_id}")
-        print(f"  Расписание: {comment}")
+        print(f"✓ Step 4: Time range created: {time_range_id}")
+        print(f"  Schedule: {comment}")
         return time_range_id
     except requests.exceptions.RequestException as e:
-        print(f"✗ Ошибка создания объекта Время: {e}")
+        print(f"✗ Error creating time range: {e}")
         return None
 
 
@@ -265,21 +265,21 @@ def create_forward_rule(
     parent_id: str = "f3ffde22-a562-4f43-ac04-c40fcec6a88c"
 ) -> Optional[int]:
     """
-    Шаг 5: Создание правила межсетевого экрана FORWARD
+    Step 5: Create FORWARD firewall rule
     
     Args:
-        action: Действие ('accept' или 'drop')
-        source_addresses: Список ID источников
-        destination_addresses: Список ID назначений
-        protocol: Протокол (по умолчанию 'protocol.tcp')
-        destination_ports: Список портов назначения
-        timetable: Список ID расписаний
-        comment: Комментарий
-        enabled: Включено ли правило
-        parent_id: ID родительского элемента
+        action: Action ('accept' or 'drop')
+        source_addresses: List of source IDs
+        destination_addresses: List of destination IDs
+        protocol: Protocol (default 'protocol.tcp')
+        destination_ports: List of destination ports
+        timetable: List of schedule IDs
+        comment: Comment
+        enabled: Whether the rule is enabled
+        parent_id: Parent element ID
     
     Returns:
-        ID созданного правила или None
+        Created rule ID or None
     """
     url = f"{BASE_URL}/firewall/rules/forward"
     
@@ -323,14 +323,14 @@ def create_forward_rule(
         response.raise_for_status()
         result = response.json()
         rule_id = result.get("id")
-        print(f"✓ Шаг 5: Создано правило FORWARD: ID {rule_id}")
-        print(f"  Действие: {action}")
-        print(f"  Протокол: {protocol}")
+        print(f"✓ Step 5: FORWARD rule created: ID {rule_id}")
+        print(f"  Action: {action}")
+        print(f"  Protocol: {protocol}")
         return rule_id
     except requests.exceptions.RequestException as e:
-        print(f"✗ Ошибка создания правила: {e}")
+        print(f"✗ Error creating rule: {e}")
         if hasattr(e, 'response') and e.response is not None:
-            print(f"  Ответ сервера: {e.response.text}")
+            print(f"  Server response: {e.response.text}")
         return None
 
 
@@ -348,22 +348,22 @@ def update_forward_rule(
     parent_id: str = "f3ffde22-a562-4f43-ac04-c40fcec6a88c"
 ) -> bool:
     """
-    Шаг 6: Редактирование правила с указанием времени действия
+    Step 6: Edit rule with time schedule
     
     Args:
-        rule_id: ID правила для редактирования
-        action: Действие ('accept' или 'drop')
-        source_addresses: Список ID источников
-        destination_addresses: Список ID назначений
-        timetable: Список ID расписаний
-        protocol: Протокол
-        destination_ports: Список портов назначения
-        comment: Комментарий
-        enabled: Включено ли правило
-        parent_id: ID родительского элемента
+        rule_id: Rule ID to edit
+        action: Action ('accept' or 'drop')
+        source_addresses: List of source IDs
+        destination_addresses: List of destination IDs
+        timetable: List of schedule IDs
+        protocol: Protocol
+        destination_ports: List of destination ports
+        comment: Comment
+        enabled: Whether the rule is enabled
+        parent_id: Parent element ID
     
     Returns:
-        True если успешно
+        True if successful
     """
     url = f"{BASE_URL}/firewall/rules/forward/{rule_id}"
     
@@ -402,35 +402,35 @@ def update_forward_rule(
     try:
         response = session.patch(url, json=data)
         response.raise_for_status()
-        print(f"✓ Шаг 6: Правило {rule_id} успешно отредактировано")
-        print(f"  Добавлено расписание: {timetable}")
+        print(f"✓ Step 6: Rule {rule_id} updated successfully")
+        print(f"  Schedule added: {timetable}")
         return True
     except requests.exceptions.RequestException as e:
-        print(f"✗ Ошибка редактирования правила: {e}")
+        print(f"✗ Error updating rule: {e}")
         if hasattr(e, 'response') and e.response is not None:
-            print(f"  Ответ сервера: {e.response.text}")
+            print(f"  Server response: {e.response.text}")
         return False
 
 
 def main():
     """
-    Основная функция - выполнение всех шагов примера
+    Main function - execute all example steps
     """
     print("=" * 70)
-    print("Ideco NGFW API - Создание правила FORWARD")
+    print("Ideco NGFW API - Creating FORWARD Rule")
     print("=" * 70)
     print()
     
-    # Шаг 1: Авторизация
-    print("Шаг 1: Авторизация администратора")
+    # Step 1: Authentication
+    print("Step 1: Administrator Authentication")
     print("-" * 70)
     if not login(USERNAME, PASSWORD):
-        print("Не удалось авторизоваться. Проверьте учетные данные.")
+        print("Authentication failed. Check credentials.")
         return
     print()
     
-    # Шаг 2: Создание диапазона IP-адресов
-    print("Шаг 2: Создание диапазона IP-адресов")
+    # Step 2: Create IP address range
+    print("Step 2: Creating IP Address Range")
     print("-" * 70)
     ip_range_id = create_ip_range(
         title="test ip range",
@@ -439,57 +439,57 @@ def main():
         end_ip="192.168.0.20"
     )
     if not ip_range_id:
-        print("Не удалось создать диапазон IP-адресов")
+        print("Failed to create IP address range")
         return
     print()
     
-    # Шаг 3: Создание списка IP-объектов
-    print("Шаг 3: Создание списка IP-объектов")
+    # Step 3: Create IP address list
+    print("Step 3: Creating IP Address List")
     print("-" * 70)
     
-    # Создаем два IP-адреса
+    # Create two IP addresses
     ip_ids = []
     for ip in ["9.9.9.9", "9.9.9.10"]:
         ip_id = create_ip_address(
             title=f"IP {ip}",
-            comment=f"IP адрес {ip}",
+            comment=f"IP address {ip}",
             ip_address=ip
         )
         if ip_id:
             ip_ids.append(ip_id)
     
     if len(ip_ids) != 2:
-        print("Не удалось создать IP-адреса")
+        print("Failed to create IP addresses")
         return
     
-    # Создаем список адресов
+    # Create address list
     address_list_id = create_address_list(
-        title="Список источников",
+        title="Source List",
         comment="9.9.9.9, 9.9.9.10",
         ip_ids=ip_ids
     )
     if not address_list_id:
-        print("Не удалось создать список адресов")
+        print("Failed to create address list")
         return
     print()
     
-    # Шаг 4: Создание объекта Время
-    print("Шаг 4: Создание объекта Время")
+    # Step 4: Create time range
+    print("Step 4: Creating Time Range")
     print("-" * 70)
     time_range_id = create_time_range(
-        title="Рабочее время",
-        comment="пн-пт 09:00-18:00",
-        weekdays=[1, 2, 3, 4, 5],  # Понедельник-Пятница
+        title="Working Hours",
+        comment="Mon-Fri 09:00-18:00",
+        weekdays=[1, 2, 3, 4, 5],  # Monday-Friday
         start_time="09:00",
         end_time="18:00"
     )
     if not time_range_id:
-        print("Не удалось создать объект Время")
+        print("Failed to create time range")
         return
     print()
     
-    # Шаг 5: Создание правила FORWARD
-    print("Шаг 5: Создание правила межсетевого экрана FORWARD")
+    # Step 5: Create FORWARD rule
+    print("Step 5: Creating FORWARD Firewall Rule")
     print("-" * 70)
     rule_id = create_forward_rule(
         action="drop",
@@ -502,19 +502,19 @@ def main():
         enabled=True
     )
     if not rule_id:
-        print("Не удалось создать правило")
+        print("Failed to create rule")
         return
     print()
     
-    # Шаг 6: Редактирование правила с добавлением времени
-    print("Шаг 6: Редактирование правила - добавление расписания")
+    # Step 6: Edit rule - add schedule
+    print("Step 6: Updating Rule - Adding Schedule")
     print("-" * 70)
     success = update_forward_rule(
         rule_id=rule_id,
         action="drop",
         source_addresses=[address_list_id],
         destination_addresses=[ip_range_id],
-        timetable=[time_range_id],  # Теперь используем созданное расписание
+        timetable=[time_range_id],  # Now using the created schedule
         protocol="protocol.tcp",
         destination_ports=["any"],
         comment="",
@@ -524,30 +524,30 @@ def main():
     
     if success:
         print("=" * 70)
-        print("✓ Все шаги выполнены успешно!")
+        print("✓ All steps completed successfully!")
         print("=" * 70)
         print()
-        print("Создано:")
-        print(f"  - Диапазон IP: {ip_range_id} (192.168.0.1-192.168.0.20)")
-        print(f"  - Список адресов: {address_list_id} (9.9.9.9, 9.9.9.10)")
-        print(f"  - Расписание: {time_range_id} (пн-пт 09:00-18:00)")
-        print(f"  - Правило FORWARD: ID {rule_id}")
+        print("Created:")
+        print(f"  - IP Range: {ip_range_id} (192.168.0.1-192.168.0.20)")
+        print(f"  - Address List: {address_list_id} (9.9.9.9, 9.9.9.10)")
+        print(f"  - Schedule: {time_range_id} (Mon-Fri 09:00-18:00)")
+        print(f"  - FORWARD Rule: ID {rule_id}")
         print()
     else:
-        print("Не удалось завершить все шаги")
+        print("Failed to complete all steps")
 
 
 if __name__ == "__main__":
-    # Проверка конфигурации
-    if IDECO_HOST == "x.x.x.x" or USERNAME == "логин" or PASSWORD == "пароль":
-        print("⚠ ВНИМАНИЕ: Необходимо настроить параметры подключения!")
+    # Configuration check
+    if IDECO_HOST == "x.x.x.x" or USERNAME == "login" or PASSWORD == "password":
+        print("⚠ WARNING: Configure connection parameters!")
         print()
-        print("Обновите следующие переменные в скрипте:")
-        print("  - IDECO_HOST: IP-адрес вашего Ideco NGFW")
-        print("  - USERNAME: Логин администратора")
-        print("  - PASSWORD: Пароль администратора")
+        print("Update these variables in the script:")
+        print("  - IDECO_HOST: Your Ideco NGFW IP address")
+        print("  - USERNAME: Administrator login")
+        print("  - PASSWORD: Administrator password")
         print()
-        print("Пример:")
+        print("Example:")
         print('  IDECO_HOST = "192.168.1.1"')
         print('  USERNAME = "admin"')
         print('  PASSWORD = "your_password"')
